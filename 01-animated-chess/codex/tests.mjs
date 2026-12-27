@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {fromFEN,toFEN,index,legalMoves,play,perft,inCheck,outcome,chooseMove,START} from './public/engine.js';
+let passed=0;function test(name,fn){fn();passed++;console.log('PASS',name);}
+const move=(s,a,b,promotion)=>play(s,{from:index(a),to:index(b),...(promotion?{promotion}:{})});
+test('FEN round trip',()=>assert.equal(toFEN(fromFEN()),START));
+test('Initial position perft depths 1–4',()=>[20,400,8902,197281].forEach((n,i)=>assert.equal(perft(fromFEN(),i+1),n)));
+test('Kiwipete perft depths 1–3',()=>{const s=fromFEN('r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1');[48,2039,97862].forEach((n,i)=>assert.equal(perft(s,i+1),n));});
+test('Rook and pawn ending perft depths 1–4',()=>{const s=fromFEN('8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1');[14,191,2812,43238].forEach((n,i)=>assert.equal(perft(s,i+1),n));});
+test('Promotion and castling stress perft depths 1–3',()=>{const s=fromFEN('r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1');[6,264,9467].forEach((n,i)=>assert.equal(perft(s,i+1),n));});
+test('Pinned pieces cannot expose king',()=>{const s=fromFEN('4r1k1/8/8/8/8/8/4R3/4K3 w - - 0 1');assert(!legalMoves(s).some(m=>m.from===index('e2')&&m.to===index('d2')));});
+test('Castling moves king and rook and revokes rights',()=>{let s=fromFEN('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1');s=move(s,'e1','g1');assert.equal(s.board[index('f1')],'R');assert.equal(s.board[index('g1')],'K');assert.equal(s.rights,'kq');assert.equal(s.history[0].san,'O-O');});
+test('Cannot castle through check',()=>{const s=fromFEN('k4r2/8/8/8/8/8/8/4K2R w K - 0 1');assert(!legalMoves(s).some(m=>m.castle));});
+test('En passant removes the bypassed pawn',()=>{let s=fromFEN();for(const [a,b]of [['e2','e4'],['a7','a6'],['e4','e5'],['d7','d5'],['e5','d6']])s=move(s,a,b);assert.equal(s.board[index('d5')],null);assert.equal(s.history.at(-1).san,'exd6');assert(s.history.at(-1).enPassant);});
+test('En passant cannot expose a rook check',()=>{const s=fromFEN('k7/8/8/r4pPK/8/8/8/8 w - f6 0 1');assert(!legalMoves(s).some(m=>m.enPassant));});
+test('All four promotion choices',()=>{const s=fromFEN('7k/P7/8/8/8/8/8/7K w - - 0 1');assert.equal(legalMoves(s).filter(m=>m.promotion).length,4);assert.equal(move(s,'a7','a8','n').board[56],'N');});
+test('Fool’s mate and moves blocked after ending',()=>{let s=fromFEN();for(const [a,b]of [['f2','f3'],['e7','e5'],['g2','g4'],['d8','h4']])s=move(s,a,b);assert.deepEqual(s.result,{winner:'b',reason:'Checkmate'});assert.equal(s.history.at(-1).san,'Qh4#');assert.throws(()=>move(s,'a2','a3'));});
+test('Stalemate detected',()=>assert.deepEqual(outcome(fromFEN('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1')),{winner:null,reason:'Stalemate'}));
+test('Insufficient material detected',()=>assert.equal(outcome(fromFEN('7k/8/8/8/8/8/8/K7 w - - 0 1')).reason,'Insufficient material'));
+test('Fifty-move draw detected',()=>assert.equal(outcome(fromFEN('7k/8/8/8/8/8/R7/K7 w - - 100 51')).reason,'Fifty-move draw'));
+test('Threefold repetition detected',()=>{let s=fromFEN();for(let n=0;n<2;n++)for(const [a,b]of [['g1','f3'],['g8','f6'],['f3','g1'],['f6','g8']])s=move(s,a,b);assert.equal(s.result.reason,'Threefold repetition');});
+test('AI returns a legal move at every level',()=>{for(const level of [1,2,3]){const s=fromFEN(),m=chooseMove(s,level);assert.doesNotThrow(()=>play(s,m));}});
+test('AI finds a mate in one',()=>{const s=fromFEN('7k/5Q2/6K1/8/8/8/8/8 w - - 0 1');const n=play(s,chooseMove(s,2));assert.equal(n.result?.reason,'Checkmate');});
+test('AI self-play maintains legal positions',()=>{let s=fromFEN();for(let n=0;n<60&&!s.result;n++){const side=s.turn;s=play(s,chooseMove(s,1));assert(!inCheck(s,side));assert.equal(s.board.filter(p=>p==='K').length,1);assert.equal(s.board.filter(p=>p==='k').length,1);}});
+console.log(`\n${passed} rule and AI tests passed.`);
