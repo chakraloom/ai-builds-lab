@@ -1,0 +1,6 @@
+const { chromium } = require('playwright'); const fs = require('fs');
+(async () => { const [,, dir, jobs, every = 9, W = 480, H = 300] = process.argv; const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+ const run = async (j) => { const p = await b.newPage({ viewport: { width: +W, height: +H } }); p.on('pageerror', (e) => console.log('ERR', e.stack)); p.on('console', (m) => /error/i.test(m.type()) && console.log(m.text())); await p.goto('file://' + dir + '/gallery.html'); await p.waitForFunction('window.ready');
+  if (j === 'board') { await p.evaluate(async () => { board(); await tick(3); }); await p.screenshot({ path: `${dir}/board.png` }); return p.close(); }
+  await p.evaluate(([a, v, k]) => start(a, v, +k), [j[0], j[1], j[2] || 0]); let i = 0; for (; i < 60; i++) { await p.evaluate((n) => tick(n), +every); await p.screenshot({ path: `${dir}/f_${j}_${String(i).padStart(2, '0')}.jpg`, type: 'jpeg', quality: 80 }); const s = await p.evaluate(() => [done, err]); if (s[1]) { console.log(j, s[1]); break; } if (s[0]) break; } console.log(j, 'frames', i + 1, 'seconds', ((i + 1) * every / 30).toFixed(1)); await p.close(); };
+ const q = jobs.split(','); await Promise.all([0, 1, 2, 3].map(async () => { while (q.length) await run(q.shift()); })); await b.close(); })();

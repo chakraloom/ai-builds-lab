@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Regicide</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2314272a'/%3E%3Cpath d='M6 24V11l5 5 5-10 5 10 5-5v13z' fill='%23dcb463'/%3E%3C/svg%3E"><style>/*CSS*/</style></head>
+<body class="menu">
+<canvas id="scene" tabindex="0" aria-label="Chess board. Use the arrow keys to move between squares and Enter to choose."></canvas>
+<div class="sr" aria-live="polite" id="live"></div>
+<main id="menu"></main>
+<aside id="panel" hidden aria-label="Game">
+  <div class="who" id="foe"><i></i><b></b><time></time><span></span></div>
+  <div id="says" aria-live="polite"></div>
+  <ol id="moves" tabindex="0" aria-label="Moves"></ol>
+  <div class="acts" id="acts"></div>
+  <div id="opts">
+    <label class="duel">Duels <select id="oDuel"><option value="full">Full, with camera</option><option value="quick">Quick, fixed camera</option><option value="off">Off</option></select></label>
+    <label><input type="checkbox" id="oSound"> Sound</label><label><input type="checkbox" id="oSym"> Piece symbols</label>
+    <label><input type="checkbox" id="oTop"> View from above</label><label><input type="checkbox" id="oFlip"> Other side</label>
+  </div>
+  <div class="who" id="me"><i></i><b></b><time></time><span></span></div>
+</aside>
+<button id="skip">Skip duel</button>
+<section class="card" id="end" hidden role="dialog" aria-labelledby="endT"><h2 id="endT"></h2><p id="endP"></p><div class="row" id="endB"></div></section>
+<section class="card" id="promo" hidden role="dialog" aria-label="Promote pawn"><div class="row"><button data-p="5">Queen</button><button data-p="4">Rook</button><button data-p="3">Bishop</button><button data-p="2">Knight</button></div></section>
+<script>/*JS*/</script></body></html>

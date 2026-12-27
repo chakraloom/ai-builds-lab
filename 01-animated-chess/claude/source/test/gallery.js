@@ -1,0 +1,14 @@
+import * as THREE from 'three';
+import { Figure } from '../src/figures.js';
+import { World } from '../src/world.js';
+import { FX } from '../src/fx.js';
+import { Director } from '../src/duels.js';
+document.body.classList.add('menu');
+const cv = document.createElement('canvas'); document.body.append(cv);
+const w = new World(cv), fx = new FX(w), d = new Director(w, fx); let figs = []; d.figs = () => figs;
+const add = (t, c, sq) => { const f = new Figure(t, c); f.pos.copy(World.at(sq)); w.scene.add(f.root); figs.push(f); return f; };
+window.W = w; const step = (dt) => { fx.step(w.render(dt)); for (const f of figs) f.update(w.clock.t); };
+window.tick = async (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { step(dt); await null; await null; await new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); } };
+window.board = () => { [...'rnbqkbnr'].forEach((t, i) => { add(t, 0, i); add('p', 0, 16 + i); add('p', 1, 96 + i); add(t, 1, 112 + i); }); };
+window.start = (a, v, vr) => { for (const f of figs) w.scene.remove(f.root); figs = []; fx.clear(); w.clock.reset(); w.goHome(true); const A = add(a, 0, a === 'n' ? 0x22 : 0x23), V = add(v, 1, a === 'n' ? 0x43 : 0x34); window.done = false; window.err = null; d.duel(A, V, 0x34, vr).then(() => { window.done = true; }).catch((e) => (window.err = e.stack)); };
+window.ready = 1;

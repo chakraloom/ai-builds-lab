@@ -1,0 +1,4 @@
+const { chromium } = require('playwright'); const S = process.argv[2];
+(async () => { const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: 1366, height: 768 } }); p.on('pageerror', (e) => console.log('ERR', e.stack)); p.on('console', (m) => m.type() === 'error' && console.log(m.text()));
+ await p.goto('http://localhost:7464/'); await p.waitForTimeout(5000); await p.screenshot({ path: S + '/u1.png' }); await p.click('#ai'); await p.waitForTimeout(300); await p.screenshot({ path: S + '/u2.png' }); await p.click('#go'); await p.waitForTimeout(2500);
+ await p.evaluate(() => regicide.choose(0x14)); await p.waitForTimeout(600); await p.screenshot({ path: S + '/u3.png' }); await b.close(); })();
