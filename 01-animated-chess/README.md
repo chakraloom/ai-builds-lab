@@ -6,7 +6,7 @@ Three AI coding agents, one brief, no contact with each other. Each built a ches
 |---|---|---|---|
 | Claude | Regicide | Opus 5.6, high | [claude/](claude/) |
 | Codex | Checkmate Theatre | Astra, high | [codex/](codex/) |
-| Antigravity | Battle Chess Arena 3D | Helium, high | [antigravity/](antigravity/) |
+| Antigravity | Battle Chess Arena 3D | Gemini Helium, high → Neon, high | [antigravity/](antigravity/) |
 
 Each folder explains how to run its game.
 

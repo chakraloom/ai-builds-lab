@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Battle Chess Arena 3D — Local Multiplayer &amp; WebGL Combat</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand" id="brandHome" title="Return to Lobby">
+      <div class="brand-crest">
+        <svg viewBox="0 0 36 36" width="28" height="28">
+          <defs>
+            <linearGradient id="crestGold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fde68a" />
+              <stop offset="50%" stop-color="#d4a017" />
+              <stop offset="100%" stop-color="#92660a" />
+            </linearGradient>
+          </defs>
+          <path d="M18 3l4 6 7-3-3 10-4 2v7l4 4v3H10v-3l4-4v-7l-4-2L7 6l7 3 4-6z" fill="url(#crestGold)" stroke="#fff3c4" stroke-width="1"/>
+          <circle cx="18" cy="14" r="2.2" fill="#1b140d"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Battle Chess Arena 3D</div>
+        <div class="brand-subtitle">True WebGL 3D &middot; Local Real-Time Multiplayer &amp; Physical Combat</div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="pill mode-pill" id="modeBadge">Lobby</div>
+
+      <button class="ghost-btn sm" id="camPresetBtn" title="Switch between 3D Perspective and Top-Down view">3D Camera</button>
+      <button class="ghost-btn sm" id="resetCamBtn" title="Reset camera angle">Reset View</button>
+
+      <label class="control-chip" title="Capture duel pacing">
+        <span class="chip-label">Duel FX</span>
+        <select id="animSpeedSelect" aria-label="Animation speed">
+          <option value="cinematic" selected>Cinematic</option>
+          <option value="snappy">Snappy</option>
+          <option value="off">Off</option>
+        </select>
+      </label>
+
+      <button class="icon-btn" id="soundToggleBtn" title="Toggle sound effects" aria-label="Toggle sound effects">
+        <span id="soundIcon">🔊</span>
+      </button>
+
+      <button class="ghost-btn" id="lobbyBtn">Lobby</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="arena-shell">
+    <!-- Center 3D Board Stage -->
+    <section class="board-column">
+      <!-- Opponent / Top Player Bar -->
+      <div class="player-bar" id="topPlayerBar">
+        <div class="player-identity">
+          <div class="avatar-ring" id="topAvatar">♚</div>
+          <div class="player-meta">
+            <div class="player-name-row">
+              <span class="conn-dot" id="topConnDot"></span>
+              <span class="player-name" id="topPlayerName">Opponent</span>
+              <span class="turn-chip" id="topTurnChip">THINKING</span>
+            </div>
+            <div class="captured-row" id="topCaptured"></div>
+          </div>
+        </div>
+        <div class="clock-box" id="topClock">--:--</div>
+      </div>
+
+      <!-- True 3D WebGL Arena Viewport -->
+      <div class="board-stage" id="boardStage">
+        <div class="board-frame viewport-frame" id="boardFrame">
+          <div class="viewport-3d" id="viewport3d" aria-label="3D Chess Arena"></div>
+
+          <div class="cam-hint">Right-drag to orbit 3D &middot; Scroll to zoom</div>
+
+          <!-- Cinematic Duel HUD Overlay -->
+          <div class="fx-layer" id="fxLayer" aria-hidden="true">
+            <div class="fx-cutin" id="fxCutin">
+              <div class="fx-cutin-bg"></div>
+              <div class="fx-cutin-content">
+                <div class="fx-cutin-text">
+                  <div class="fx-cutin-kicker" id="fxCutinKicker">CAVALRY DUEL</div>
+                  <div class="fx-cutin-title" id="fxCutinTitle">WARHORSE LANCE IMPALE</div>
+                  <div class="fx-cutin-sub" id="fxCutinSub">KNIGHT ✕ QUEEN</div>
+                </div>
+              </div>
+            </div>
+            <div class="fx-banner" id="fxBanner"></div>
+          </div>
+
+          <!-- Check / Status Callout -->
+          <div class="board-callout hidden" id="boardCallout">CHECK!</div>
+
+          <!-- Promotion Picker Modal -->
+          <div class="overlay-card hidden" id="promoModal" role="dialog" aria-label="Choose promotion piece">
+            <div class="overlay-title">Promote Pawn</div>
+            <div class="promo-grid" id="promoGrid"></div>
+          </div>
+
+          <!-- Waiting for Opponent Overlay (Online Room) -->
+          <div class="waiting-banner hidden" id="waitingBanner">
+            <div class="waiting-pulse"></div>
+            <div class="waiting-text">
+              <strong>Waiting for opponent to join…</strong>
+              <span>Share your invite link from the right panel</span>
+            </div>
+            <button class="gold-btn sm" id="waitingCopyBtn">Copy Invite Link</button>
+          </div>
+
+          <!-- Game Over Modal -->
+          <div class="overlay-card game-over-card hidden" id="gameOverModal" role="dialog" aria-label="Game over">
+            <div class="gameover-crest" id="gameOverIcon">👑</div>
+            <div class="gameover-title" id="gameOverTitle">Victory!</div>
+            <div class="gameover-reason" id="gameOverReason">Checkmate</div>
+            <div class="gameover-actions">
+              <button class="gold-btn" id="rematchBtn">Rematch</button>
+              <button class="ghost-btn" id="gameOverLobbyBtn">Back to Lobby</button>
+            </div>
+            <div class="rematch-note hidden" id="rematchNote"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Self / Bottom Player Bar -->
+      <div class="player-bar" id="bottomPlayerBar">
+        <div class="player-identity">
+          <div class="avatar-ring gold" id="bottomAvatar">♔</div>
+          <div class="player-meta">
+            <div class="player-name-row">
+              <span class="conn-dot online" id="bottomConnDot"></span>
+              <span class="player-name" id="bottomPlayerName">You</span>
+              <span class="turn-chip" id="bottomTurnChip">YOUR TURN</span>
+            </div>
+            <div class="captured-row" id="bottomCaptured"></div>
+          </div>
+        </div>
+        <div class="clock-box" id="bottomClock">--:--</div>
+      </div>
+    </section>
+
+    <!-- Right Command Sidebar -->
+    <aside class="sidebar">
+      <!-- Room Invite Card (shown in Online mode) -->
+      <section class="panel hidden" id="roomPanel">
+        <div class="panel-header">
+          <span>⚔ Room Invite</span>
+          <span class="badge-live" id="roomStatusBadge">LIVE</span>
+        </div>
+        <div class="room-code-box">
+          <div>
+            <div class="micro-label">ROOM CODE</div>
+            <div class="room-code" id="roomCodeDisplay">------</div>
+          </div>
+          <button class="ghost-btn sm" id="copyCodeBtn">Copy Code</button>
+        </div>
+        <div class="invite-link-row">
+          <input type="text" id="inviteLinkInput" readonly aria-label="Invite link" />
+          <button class="gold-btn sm" id="copyInviteBtn">Copy Link</button>
+        </div>
+        <div class="lan-hint hidden" id="lanHint">
+          Same Wi-Fi? Friends can also use: <button class="link-btn" id="copyLanBtn"></button>
+        </div>
+        <div class="spectator-line hidden" id="spectatorLine"></div>
+      </section>
+
+      <!-- Action Strip -->
+      <section class="panel compact">
+        <div class="action-grid">
+          <button class="action-btn" id="flipBtn" title="Flip 3D camera side">⇅ Flip</button>
+          <button class="action-btn" id="undoBtn" title="Undo last move">↶ Undo</button>
+          <button class="action-btn" id="drawBtn" title="Offer a draw">½ Draw</button>
+          <button class="action-btn danger" id="resignBtn" title="Resign match">⚑ Resign</button>
+        </div>
+        <div class="draw-prompt hidden" id="drawPrompt">
+          <span>Opponent offers a draw</span>
+          <div>
+            <button class="gold-btn xs" id="acceptDrawBtn">Accept</button>
+            <button class="ghost-btn xs" id="declineDrawBtn">Decline</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3D Combat Finisher Lab -->
+      <section class="panel">
+        <div class="panel-header">
+          <span>🔥 3D Combat Duel Lab</span>
+          <span class="micro-label">ONE-CLICK DEMO</span>
+        </div>
+        <div class="finisher-grid" id="finisherGrid">
+          <button class="finisher-btn" data-piece="n" title="Warhorse Rear-Up & 3D Lance Impale">
+            <span class="fin-ico">♞</span><span>Lance Impale</span>
+          </button>
+          <button class="finisher-btn" data-piece="r" title="Rising Turret Twin Cannon Smash">
+            <span class="fin-ico">♜</span><span>Turret Cannon</span>
+          </button>
+          <button class="finisher-btn" data-piece="b" title="4 Rising 3D Crystal Obelisks Crush">
+            <span class="fin-ico">♝</span><span>Crystal Cage</span>
+          </button>
+          <button class="finisher-btn" data-piece="q" title="Six Floating 3D Blades Aerial Waltz">
+            <span class="fin-ico">♛</span><span>Blade Waltz</span>
+          </button>
+          <button class="finisher-btn" data-piece="k" title="Colossal Forged Greatsword Cleave">
+            <span class="fin-ico">♚</span><span>Greatsword</span>
+          </button>
+          <button class="finisher-btn" data-piece="p" title="Shield Bash & Spear Vault">
+            <span class="fin-ico">♟</span><span>Spear Vault</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Move History -->
+      <section class="panel moves-panel">
+        <div class="panel-header">
+          <span>📜 Move Chronicle</span>
+          <span class="micro-label" id="moveCountLabel">0 moves</span>
+        </div>
+        <div class="moves-scroll" id="movesList">
+          <div class="empty-state">Make the opening move to begin the battle.</div>
+        </div>
+      </section>
+
+      <!-- Room Chat / Reactions (online only) -->
+      <section class="panel chat-panel hidden" id="chatPanel">
+        <div class="panel-header">
+          <span>💬 Arena Chat</span>
+          <div class="quick-emotes">
+            <button class="emote-btn" data-msg="⚔️ Nice move!">⚔️</button>
+            <button class="emote-btn" data-msg="😱 What a 3D kill!">😱</button>
+            <button class="emote-btn" data-msg="👏 Well played!">👏</button>
+            <button class="emote-btn" data-msg="🔥 Check!">🔥</button>
+          </div>
+        </div>
+        <div class="chat-log" id="chatLog"></div>
+        <form class="chat-form" id="chatForm">
+          <input type="text" id="chatInput" maxlength="140" placeholder="Send a message..." autocomplete="off" />
+          <button type="submit" class="gold-btn xs">Send</button>
+        </form>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Lobby Modal -->
+  <div class="lobby-backdrop" id="lobbyModal">
+    <div class="lobby-card">
+      <div class="lobby-hero">
+        <div class="hero-kicker">TRUE WEBGL 3D &middot; LOCAL MULTIPLAYER &middot; PHYSICAL COMBAT</div>
+        <h1>Battle Chess <span>Arena 3D</span></h1>
+        <p>Sculpted 3D pieces on veined marble with dynamic tracking cameras, articulated 3D weapons, and bouncing 3D physics debris on every capture.</p>
+      </div>
+
+      <div class="lobby-name-bar">
+        <label for="playerNameInput">Your Battle Name</label>
+        <input type="text" id="playerNameInput" maxlength="20" placeholder="Commander" />
+        <label for="timeControlSelect">Clock</label>
+        <select id="timeControlSelect">
+          <option value="0-0" selected>Unlimited</option>
+          <option value="3-2">3 + 2 Blitz</option>
+          <option value="5-0">5 + 0 Blitz</option>
+          <option value="10-0">10 + 0 Rapid</option>
+        </select>
+      </div>
+
+      <div class="mode-cards">
+        <!-- Friend Room -->
+        <div class="mode-card featured">
+          <div class="mode-icon">⚔️</div>
+          <h2>Play a Friend</h2>
+          <p>Create a private local room and share the invite link (another tab, browser, or same Wi-Fi).</p>
+          <div class="mode-row">
+            <select id="hostColorSelect" aria-label="Choose your color">
+              <option value="random">Random Color</option>
+              <option value="w" selected>Play White</option>
+              <option value="b">Play Black</option>
+            </select>
+            <button class="gold-btn full" id="createRoomBtn">Create Room</button>
+          </div>
+          <div class="divider-or"><span>or join by code</span></div>
+          <form class="join-row" id="joinRoomForm">
+            <input type="text" id="joinCodeInput" maxlength="6" placeholder="ROOM CODE" />
+            <button type="submit" class="ghost-btn">Join</button>
+          </form>
+        </div>
+
+        <!-- AI Mode -->
+        <div class="mode-card">
+          <div class="mode-icon">🤖</div>
+          <h2>Play vs AI</h2>
+          <p>Instant solo 3D match against a built-in tactical opponent with live capture duels.</p>
+          <div class="mode-row">
+            <select id="aiDifficultySelect" aria-label="AI Difficulty">
+              <option value="easy">Easy</option>
+              <option value="medium" selected>Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+            <select id="aiColorSelect" aria-label="Your color vs AI">
+              <option value="w" selected>White</option>
+              <option value="b">Black</option>
+              <option value="random">Random</option>
+            </select>
+          </div>
+          <button class="gold-btn full" id="startAiBtn">Start Solo Duel</button>
+        </div>
+
+        <!-- Local Pass & Play -->
+        <div class="mode-card">
+          <div class="mode-icon">👑</div>
+          <h2>Pass &amp; Play</h2>
+          <p>Two players, one 3D tabletop. Smooth optional camera swing to the active side after each move.</p>
+          <label class="toggle-line">
+            <input type="checkbox" id="autoFlipCheck" />
+            <span>Auto-swing 3D camera each turn</span>
+          </label>
+          <button class="gold-btn full" id="startLocalBtn">Start Local Match</button>
+        </div>
+      </div>
+
+      <div class="lobby-footer">
+        <button class="ghost-btn sm" id="demoShowcaseBtn">🎬 Watch All 6 3D Combat Duels</button>
+        <span class="lobby-tip">100% local Three.js WebGL &middot; Zero external servers</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
