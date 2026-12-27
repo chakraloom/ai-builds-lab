@@ -1,3 +1,5 @@
+![chakraloom, tinkerer](chakraloom-banner.png)
+
 # AI Builds Lab
 
 Apps and games built by AI coding agents, kept side by side with the brief each one was given.
